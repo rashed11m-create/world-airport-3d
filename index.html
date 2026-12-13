@@ -7,31 +7,75 @@
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#111820;font-family:Arial}
-#game{position:fixed;inset:0}
+
+body{
+margin:0;
+overflow:hidden;
+background:#111820;
+font-family:Arial,sans-serif;
+touch-action:pan-x pan-y;
+}
+
+#game{
+position:fixed;
+inset:0;
+}
 
 header{
-position:absolute;top:0;left:0;right:0;
-padding:17px;background:#101820e8;color:white;
-display:flex;justify-content:space-between;
-z-index:5;font-weight:bold;font-size:13px
+position:absolute;
+top:0;
+left:0;
+right:0;
+padding:16px;
+background:#101820ed;
+color:white;
+display:flex;
+justify-content:space-between;
+z-index:5;
+font-size:13px;
+font-weight:bold;
 }
 
 #money{color:#e4c47b}
 
 .panel{
-position:absolute;bottom:12px;left:10px;right:10px;
-background:#111d2aee;color:white;padding:12px;
-border-radius:15px;z-index:5;border:1px solid #526477
+position:absolute;
+bottom:10px;
+left:10px;
+right:10px;
+max-height:43vh;
+overflow-y:auto;
+background:#111d2aef;
+color:white;
+padding:12px;
+border-radius:14px;
+z-index:5;
+border:1px solid #526477;
 }
 
-h3{margin:0 0 10px;color:#e4c47b;font-size:15px}
-#status{font-size:11px;color:#b9c8d5;margin-bottom:9px}
+h3{
+margin:0 0 9px;
+color:#e4c47b;
+font-size:14px;
+}
+
+#status{
+font-size:11px;
+color:#c3d0dc;
+margin-bottom:10px;
+}
+
+.section{
+font-size:10px;
+color:#a8b9c7;
+margin:10px 0 6px;
+letter-spacing:1px;
+}
 
 .buttons{
 display:grid;
 grid-template-columns:repeat(3,1fr);
-gap:7px
+gap:7px;
 }
 
 button{
@@ -40,11 +84,14 @@ background:#26394a;
 color:white;
 border-radius:8px;
 padding:12px 4px;
-font-size:11px;
-min-height:42px
+font-size:10px;
+min-height:42px;
 }
 
-button:active{background:#b99b5e;color:#111}
+button:active{
+background:#b99b5e;
+color:#111;
+}
 </style>
 </head>
 
@@ -52,22 +99,40 @@ button:active{background:#b99b5e;color:#111}
 
 <header>
 <span>WORLD AIRPORT 3D</span>
-<span id="money">$ 500,000</span>
+<span id="money">$500,000</span>
 </header>
 
 <div id="game"></div>
 
 <div class="panel">
-<h3>AIRPORT CONSTRUCTION</h3>
-<div id="status">Your airport is ready.</div>
+
+<h3>AIRPORT MANAGEMENT</h3>
+<div id="status">Airport construction ready.</div>
+
+<div class="section">AIRCRAFT</div>
+
+<div class="buttons">
+<button onclick="build('a380')">AIRBUS A380<br>$100K</button>
+<button onclick="build('a350')">AIRBUS A350<br>$80K</button>
+<button onclick="build('b777')">BOEING 777<br>$90K</button>
+</div>
+
+<div class="section">AIRPORT INFRASTRUCTURE</div>
 
 <div class="buttons">
 <button onclick="build('terminal')">TERMINAL<br>$100K</button>
-<button onclick="build('tower')">TOWER<br>$50K</button>
+<button onclick="build('tower')">CONTROL TOWER<br>$50K</button>
 <button onclick="build('runway')">RUNWAY<br>$150K</button>
 <button onclick="build('taxiway')">TAXIWAY<br>$30K</button>
 <button onclick="build('parking')">PARKING<br>$20K</button>
 <button onclick="build('gate')">GATE<br>$40K</button>
+<button onclick="build('stand')">AIRCRAFT STAND<br>$25K</button>
+<button onclick="build('jetbridge')">JET BRIDGE<br>$35K</button>
+</div>
+
+<div class="section">EDITING</div>
+
+<div class="buttons">
 <button onclick="rotate()">ROTATE ↻</button>
 <button onclick="removeSelected()">DELETE</button>
 <button onclick="deselect()">CANCEL</button>
@@ -75,6 +140,7 @@ button:active{background:#b99b5e;color:#111}
 <button onclick="loadGame()">LOAD</button>
 <button onclick="resetGame()">RESET</button>
 </div>
+
 </div>
 
 <script type="importmap">
@@ -89,46 +155,76 @@ button:active{background:#b99b5e;color:#111}
 <script type="module">
 
 import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {OrbitControls} from
+'three/addons/controls/OrbitControls.js';
+
+// SCENE
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9aafba);
-scene.fog=new THREE.Fog(0x9aafba,180,400);
 
-const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,1000);
+scene.background=new THREE.Color(0x9aafba);
+scene.fog=new THREE.Fog(0x9aafba,180,450);
+
+const camera=new THREE.PerspectiveCamera(
+55,innerWidth/innerHeight,.1,1000
+);
+
 camera.position.set(100,110,130);
 
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({
+antialias:true,
+powerPreference:"high-performance"
+});
+
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
 
 document.getElementById('game').appendChild(renderer.domElement);
 
-const controls=new OrbitControls(camera,renderer.domElement);
+// CAMERA
+
+const controls=new OrbitControls(
+camera,renderer.domElement
+);
+
 controls.enableDamping=true;
+controls.dampingFactor=.06;
 controls.maxPolarAngle=Math.PI/2.05;
 controls.target.set(0,0,0);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x59604c,2));
+// LIGHTS
+
+scene.add(
+new THREE.HemisphereLight(0xffffff,0x59604c,2)
+);
 
 const sun=new THREE.DirectionalLight(0xffffff,2.5);
+
 sun.position.set(100,150,80);
 sun.castShadow=true;
+
 scene.add(sun);
 
 // GROUND
 
 const ground=new THREE.Mesh(
 new THREE.PlaneGeometry(300,300),
-new THREE.MeshStandardMaterial({color:0x777e70})
+new THREE.MeshStandardMaterial({
+color:0x777e70,
+roughness:1
+})
 );
 
 ground.rotation.x=-Math.PI/2;
 ground.receiveShadow=true;
+
 scene.add(ground);
 
-const grid=new THREE.GridHelper(300,60,0xc0c7b6,0x8b9482);
+const grid=new THREE.GridHelper(
+300,60,0xc0c7b6,0x8b9482
+);
+
 grid.position.y=.04;
 scene.add(grid);
 
@@ -136,24 +232,32 @@ scene.add(grid);
 
 const initialRunway=new THREE.Mesh(
 new THREE.BoxGeometry(180,.3,18),
-new THREE.MeshStandardMaterial({color:0x292d31})
+new THREE.MeshStandardMaterial({
+color:0x292d31
+})
 );
 
 initialRunway.position.set(0,.2,-55);
 scene.add(initialRunway);
 
 for(let i=-80;i<=80;i+=12){
+
 const line=new THREE.Mesh(
 new THREE.BoxGeometry(6,.08,.35),
-new THREE.MeshBasicMaterial({color:0xffffff})
+new THREE.MeshBasicMaterial({
+color:0xffffff
+})
 );
+
 line.position.set(i,.4,-55);
 scene.add(line);
+
 }
 
-// GAME DATA
+// MONEY
 
 let money=500000;
+
 let objects=[];
 let selected=null;
 let pending=null;
@@ -164,101 +268,351 @@ tower:50000,
 runway:150000,
 taxiway:30000,
 parking:20000,
-gate:40000
+gate:40000,
+a380:100000,
+a350:80000,
+b777:90000,
+stand:25000,
+jetbridge:35000
 };
 
-// BUILDING MATERIALS
+// MATERIALS
 
-function mat(color){
-return new THREE.MeshStandardMaterial({color,roughness:.7});
+function mat(color,metalness=0,roughness=.7){
+
+return new THREE.MeshStandardMaterial({
+color,
+metalness,
+roughness
+});
+
 }
 
+// BOX
+
 function box(parent,w,h,d,color,y){
+
 const mesh=new THREE.Mesh(
 new THREE.BoxGeometry(w,h,d),
 mat(color)
 );
+
 mesh.position.y=y;
 mesh.castShadow=true;
 mesh.receiveShadow=true;
+
 parent.add(mesh);
+
 return mesh;
+
 }
 
-// CREATE BUILDING
+// CYLINDER
+
+function cylinder(parent,radius,height,color,x,y,z){
+
+const mesh=new THREE.Mesh(
+new THREE.CylinderGeometry(
+radius,radius,height,16
+),
+mat(color)
+);
+
+mesh.position.set(x,y,z);
+
+mesh.castShadow=true;
+parent.add(mesh);
+
+return mesh;
+
+}
+
+// AIRCRAFT MODEL
+
+function createAircraft(type){
+
+const group=new THREE.Group();
+
+let length=25;
+let wingspan=25;
+let engines=2;
+
+if(type==='a380'){
+length=36;
+wingspan=40;
+engines=4;
+}
+
+if(type==='a350'){
+length=30;
+wingspan=32;
+engines=2;
+}
+
+if(type==='b777'){
+length=32;
+wingspan=35;
+engines=2;
+}
+
+// FUSELAGE
+
+const fuselage=new THREE.Mesh(
+new THREE.CylinderGeometry(
+1.25,1.25,length,20
+),
+mat(0xe9e9e9,.2,.3)
+);
+
+fuselage.rotation.x=Math.PI/2;
+fuselage.position.y=2.7;
+
+group.add(fuselage);
+
+// NOSE
+
+const nose=new THREE.Mesh(
+new THREE.SphereGeometry(
+1.23,20,16
+),
+mat(0xf2f2f2)
+);
+
+nose.scale.set(1,1,0.65);
+nose.position.set(0,2.7,-length/2);
+
+group.add(nose);
+
+// WINGS
+
+const wing=box(
+group,wingspan,.35,6,0xd8dce0,2.5
+);
+
+wing.position.z=0;
+
+// TAIL
+
+const tail=box(
+group,wingspan*.32,.25,3,0xd9dce0,3
+);
+
+tail.position.z=length*.38;
+
+// VERTICAL STABILIZER
+
+const fin=box(
+group,3,4,.4,0x183e68,4.5
+);
+
+fin.position.z=length*.4;
+
+// ENGINES
+
+const positions=engines===4?
+[-12,-5,5,12]:
+[-8,8];
+
+positions.forEach(x=>{
+
+const engine=new THREE.Mesh(
+new THREE.CylinderGeometry(
+.85,.85,3,20
+),
+mat(0x626b72,.6,.3)
+);
+
+engine.rotation.x=Math.PI/2;
+engine.position.set(x,1.5,-1);
+
+group.add(engine);
+
+});
+
+// WHEELS
+
+for(let x of [-1.5,1.5]){
+
+const wheel=new THREE.Mesh(
+new THREE.CylinderGeometry(
+.45,.45,.3,12
+),
+mat(0x171717)
+);
+
+wheel.rotation.z=Math.PI/2;
+wheel.position.set(x,.6,5);
+
+group.add(wheel);
+
+}
+
+// AIRCRAFT NAME PLATE
+
+group.userData.type=type;
+group.userData.price=prices[type];
+
+return group;
+
+}
+
+// AIRPORT BUILDINGS
 
 function createObject(type){
+
+if(type==='a380'||type==='a350'||type==='b777'){
+return createAircraft(type);
+}
 
 const group=new THREE.Group();
 
 if(type==='terminal'){
+
 box(group,35,10,18,0xb9b9b3,5);
 box(group,33,4,.5,0x5799b1,5);
 box(group,39,1,21,0x3c4850,10.5);
+
 }
 
 if(type==='tower'){
+
 box(group,6,22,6,0xc9c9c3,11);
 box(group,12,5,12,0x365568,24);
 box(group,10,1,10,0x83b6c5,26.5);
+
 }
 
 if(type==='runway'){
+
 box(group,100,.3,16,0x292d31,.15);
+
 for(let i=-45;i<=45;i+=12){
-const line=box(group,5,.1,.35,0xffffff,.35);
+
+const line=box(
+group,5,.1,.35,0xffffff,.35
+);
+
 line.position.x=i;
+
 }
+
 }
 
 if(type==='taxiway'){
+
 box(group,45,.3,8,0x494d4d,.15);
+
 }
 
 if(type==='parking'){
+
 box(group,30,.3,20,0x444b4d,.15);
+
 for(let i=-12;i<=12;i+=6){
-const line=box(group,.2,.1,18,0xe8e3c8,.35);
+
+const line=box(
+group,.2,.1,18,0xe8e3c8,.35
+);
+
 line.position.x=i;
+
 }
+
 }
 
 if(type==='gate'){
+
 box(group,12,5,10,0xadb8bb,2.5);
 box(group,8,3,.4,0x5799b1,3);
+
+}
+
+if(type==='stand'){
+
+// Aircraft parking marking
+
+box(group,28,.12,38,0x4a5050,.06);
+
+const marking=box(
+group,.25,.1,34,0xf5e9b8,.2
+);
+
+marking.position.x=0;
+
+for(let x of [-13,13]){
+
+const edge=box(
+group,.2,.1,38,0xf5e9b8,.2
+);
+
+edge.position.x=x;
+
+}
+
+}
+
+if(type==='jetbridge'){
+
+// Terminal connection
+
+box(group,9,4,8,0xadb7bd,2);
+box(group,3,2,15,0x8d969b,5);
+
+const glass=box(
+group,3,2,4,0x5799b1,5
+);
+
+glass.position.z=-7;
+
 }
 
 group.userData.type=type;
 group.userData.price=prices[type];
 
 return group;
+
 }
 
 // STATUS
 
 function status(text){
+
 document.getElementById('status').textContent=text;
+
 }
 
 function updateMoney(){
+
 document.getElementById('money').textContent=
-'$ '+money.toLocaleString();
+'$'+money.toLocaleString();
+
 }
 
-// AUTOSAVE
+// SAVE
 
 function autoSave(){
+
 const data={
 money:money,
+
 objects:objects.map(obj=>({
+
 type:obj.userData.type,
+
 x:obj.position.x,
 z:obj.position.z,
+
 rotation:obj.rotation.y
+
 }))
+
 };
 
-localStorage.setItem('worldAirportSave',JSON.stringify(data));
+localStorage.setItem(
+'worldAirportSave',
+JSON.stringify(data)
+);
+
 }
 
 // BUILD
@@ -268,26 +622,34 @@ function build(type){
 if(pending)return;
 
 if(money<prices[type]){
+
 status('Not enough money!');
 return;
+
 }
 
 pending=createObject(type);
+
 scene.add(pending);
+
 selected=pending;
 
-status('Tap the ground to place the building.');
+status('Tap the airport ground to place your object.');
+
 }
 
 // ROTATE
 
 function rotate(){
+
 if(!selected)return;
 
 selected.rotation.y+=Math.PI/2;
 
 autoSave();
-status('Building rotated.');
+
+status('Object rotated.');
+
 }
 
 // DELETE
@@ -299,14 +661,21 @@ if(!selected)return;
 const index=objects.indexOf(selected);
 
 if(index!==-1){
-money+=Math.floor(selected.userData.price*.5);
+
+money+=Math.floor(
+selected.userData.price*.5
+);
+
 scene.remove(selected);
 objects.splice(index,1);
+
 }
 
 if(pending===selected){
+
 scene.remove(pending);
 pending=null;
+
 }
 
 selected=null;
@@ -314,7 +683,8 @@ selected=null;
 updateMoney();
 autoSave();
 
-status('Building deleted.');
+status('Object deleted. 50% refund.');
+
 }
 
 // CANCEL
@@ -322,15 +692,19 @@ status('Building deleted.');
 function deselect(){
 
 if(pending){
+
 scene.remove(pending);
 pending=null;
+
 }
 
 selected=null;
+
 status('Selection cancelled.');
+
 }
 
-// RAYCASTING
+// RAYCAST
 
 const raycaster=new THREE.Raycaster();
 const pointer=new THREE.Vector2();
@@ -339,8 +713,11 @@ function getGroundPoint(event){
 
 const rect=renderer.domElement.getBoundingClientRect();
 
-pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
-pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+pointer.x=
+((event.clientX-rect.left)/rect.width)*2-1;
+
+pointer.y=
+-((event.clientY-rect.top)/rect.height)*2+1;
 
 raycaster.setFromCamera(pointer,camera);
 
@@ -351,13 +728,16 @@ new THREE.Vector3(0,1,0),0
 const point=new THREE.Vector3();
 
 return raycaster.ray.intersectPlane(plane,point);
+
 }
 
-// TOUCH CONTROL
+// TOUCH PLACEMENT
 
-renderer.domElement.addEventListener('pointerdown',event=>{
+renderer.domElement.addEventListener(
+'pointerdown',event=>{
 
 const point=getGroundPoint(event);
+
 if(!point)return;
 
 if(pending){
@@ -369,6 +749,7 @@ Math.round(point.z/2)*2
 );
 
 objects.push(pending);
+
 money-=pending.userData.price;
 
 pending=null;
@@ -376,8 +757,10 @@ pending=null;
 updateMoney();
 autoSave();
 
-status('Building placed successfully!');
+status('Object placed successfully!');
+
 return;
+
 }
 
 pointer.x=(event.clientX/innerWidth)*2-1;
@@ -385,7 +768,9 @@ pointer.y=-(event.clientY/innerHeight)*2+1;
 
 raycaster.setFromCamera(pointer,camera);
 
-const hits=raycaster.intersectObjects(objects,true);
+const hits=raycaster.intersectObjects(
+objects,true
+);
 
 if(hits.length){
 
@@ -396,10 +781,17 @@ obj=obj.parent;
 }
 
 if(objects.includes(obj)){
+
 selected=obj;
-status('Building selected.');
+
+status(
+'Object selected. Tap another location to move it.'
+);
+
 return;
+
 }
+
 }
 
 if(selected){
@@ -411,28 +803,36 @@ Math.round(point.z/2)*2
 );
 
 autoSave();
-status('Building moved.');
+
+status('Object moved.');
+
 }
 
 });
 
-// SAVE
+// SAVE GAME
 
 function saveGame(){
 
 autoSave();
+
 status('Airport saved successfully!');
+
 }
 
-// LOAD
+// LOAD GAME
 
 function loadGame(){
 
-const raw=localStorage.getItem('worldAirportSave');
+const raw=localStorage.getItem(
+'worldAirportSave'
+);
 
 if(!raw){
+
 status('No saved airport found.');
 return;
+
 }
 
 try{
@@ -440,6 +840,7 @@ try{
 const data=JSON.parse(raw);
 
 objects.forEach(obj=>scene.remove(obj));
+
 objects=[];
 
 pending=null;
@@ -451,20 +852,25 @@ data.objects.forEach(item=>{
 
 const obj=createObject(item.type);
 
-obj.position.set(item.x,0,item.z);
+obj.position.set(
+item.x,0,item.z
+);
+
 obj.rotation.y=item.rotation;
 
 scene.add(obj);
+
 objects.push(obj);
 
 });
 
 updateMoney();
+
 status('Airport loaded successfully!');
 
 }catch(error){
 
-status('Save file could not be loaded.');
+status('Could not load airport.');
 
 }
 
@@ -474,7 +880,9 @@ status('Save file could not be loaded.');
 
 function resetGame(){
 
-if(!confirm('Delete your airport and start again?'))return;
+if(!confirm('Delete your airport and start again?')){
+return;
+}
 
 objects.forEach(obj=>scene.remove(obj));
 
@@ -487,11 +895,12 @@ money=500000;
 localStorage.removeItem('worldAirportSave');
 
 updateMoney();
+
 status('New airport started!');
 
 }
 
-// AUTO SAVE EVERY 10 SECONDS
+// AUTO SAVE
 
 setInterval(autoSave,10000);
 
@@ -510,27 +919,32 @@ window.resetGame=resetGame;
 window.addEventListener('resize',()=>{
 
 camera.aspect=innerWidth/innerHeight;
+
 camera.updateProjectionMatrix();
 
 renderer.setSize(innerWidth,innerHeight);
 
 });
 
-// GAME LOOP
+// START
 
 function animate(){
 
 requestAnimationFrame(animate);
 
 controls.update();
+
 renderer.render(scene,camera);
 
 }
 
 updateMoney();
+
 loadGame();
+
 animate();
 
 </script>
+
 </body>
 </html>
