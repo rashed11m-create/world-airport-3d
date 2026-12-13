@@ -1,912 +1,202 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>WORLD AIRPORT 3D</title>
-
-<style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#9aabb5;font-family:Arial;color:white}
-#game{position:fixed;inset:0}
-#top{
- position:fixed;top:0;left:0;right:0;
- display:flex;justify-content:space-between;
- padding:12px;background:#101820ed;z-index:5
-}
-.logo{color:#d8b56b;font-weight:bold}
-.money{color:#70e7a0;font-weight:bold}
-#message{
- position:fixed;top:58px;left:50%;
- transform:translateX(-50%);
- background:#15232c;padding:9px 14px;
- border-radius:9px;z-index:5;font-size:12px;
- white-space:nowrap
-}
-#panel{
- position:fixed;bottom:0;left:0;right:0;
- max-height:40%;overflow:auto;
- background:#101820f5;padding:12px;
- border-radius:17px 17px 0 0;z-index:5
-}
-h3{font-size:14px;color:#d8b56b;margin:8px 0}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-button{
- border:1px solid #465563;background:#263642;
- color:white;border-radius:8px;padding:10px 4px;
- font-size:11px;font-weight:bold
-}
-button:active{background:#9c7c3f}
-.row{display:flex;gap:6px;margin-top:7px}
-.row button{flex:1}
-small{color:#aab7bf}
-</style>
-
-<script type="importmap">
-{
- "imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
- }
-}
-</script>
-</head>
-
-<body>
-<div id="game"></div>
-
-<div id="top">
- <div class="logo">WORLD AIRPORT 3D</div>
- <div class="money" id="money">$500,000</div>
-</div>
-
-<div id="message">WORLD AIRPORT 3D — Terminal Development</div>
-
-<div id="panel">
-
-<h3>BUILD AIRPORT</h3>
-<div class="grid">
-<button onclick="choose('terminal',100000)">TERMINAL<br>$100K</button>
-<button onclick="choose('tower',50000)">TOWER<br>$50K</button>
-<button onclick="choose('runway',150000)">RUNWAY<br>$150K</button>
-<button onclick="choose('taxiway',30000)">TAXIWAY<br>$30K</button>
-<button onclick="choose('parking',20000)">PARKING<br>$20K</button>
-<button onclick="choose('gate',40000)">GATE<br>$40K</button>
-<button onclick="choose('stand',25000)">STAND<br>$25K</button>
-<button onclick="choose('jetbridge',35000)">JET BRIDGE<br>$35K</button>
-</div>
-
-<h3>AIRCRAFT</h3>
-<div class="grid">
-<button onclick="choose('A380',100000)">AIRBUS A380<br>$100K</button>
-<button onclick="choose('A350',80000)">AIRBUS A350<br>$80K</button>
-<button onclick="choose('B777',90000)">BOEING 777<br>$90K</button>
-</div>
-
-<h3>GROUND VEHICLES</h3>
-<div class="grid">
-<button onclick="choose('bus',10000)">BUS<br>$10K</button>
-<button onclick="choose('tug',8000)">TUG<br>$8K</button>
-<button onclick="choose('baggage',5000)">BAGGAGE CART<br>$5K</button>
-<button onclick="choose('firetruck',15000)">FIRE TRUCK<br>$15K</button>
-</div>
-
-<h3>TERMINAL INTERIOR</h3>
-<div class="grid">
-<button onclick="choose('checkin',12000)">CHECK-IN<br>$12K</button>
-<button onclick="choose('security',10000)">SECURITY<br>$10K</button>
-<button onclick="choose('passport',12000)">PASSPORT CONTROL<br>$12K</button>
-<button onclick="choose('seats',5000)">WAITING SEATS<br>$5K</button>
-<button onclick="choose('shop',15000)">DUTY FREE SHOP<br>$15K</button>
-<button onclick="choose('restaurant',18000)">RESTAURANT<br>$18K</button>
-<button onclick="choose('arrival',10000)">ARRIVALS AREA<br>$10K</button>
-<button onclick="choose('departure',10000)">DEPARTURES AREA<br>$10K</button>
-<button onclick="choose('information',7000)">INFORMATION<br>$7K</button>
-</div>
-
-<h3>TERMINAL CAMERA</h3>
-<div class="row">
-<button onclick="enterTerminal()">ENTER TERMINAL</button>
-<button onclick="exitTerminal()">EXIT TERMINAL</button>
-</div>
-
-<h3>AIRPORT OPERATIONS</h3>
-<div class="grid">
-<button onclick="startTakeoff()">REQUEST TAKEOFF</button>
-<button onclick="startLanding()">REQUEST LANDING</button>
-<button onclick="parkAircraft()">PARK AIRCRAFT</button>
-<button onclick="spawnPassengers()">ADD PASSENGERS</button>
-<button onclick="startPassengers()">MOVE PASSENGERS</button>
-<button onclick="stopPassengers()">STOP PASSENGERS</button>
-</div>
-
-<h3>CONTROL</h3>
-<div class="row">
-<button onclick="rotateSelected()">ROTATE</button>
-<button onclick="deleteSelected()">DELETE</button>
-<button onclick="cancelBuild()">CANCEL</button>
-</div>
-
-<div class="row">
-<button onclick="startVehicles()">START VEHICLES</button>
-<button onclick="stopVehicles()">STOP VEHICLES</button>
-</div>
-
-<div class="row">
-<button onclick="saveGame()">SAVE</button>
-<button onclick="loadGame()">LOAD</button>
-<button onclick="resetGame()">RESET</button>
-</div>
-
-<div class="row">
-<button onclick="towerMessage()">ATC CONTROL</button>
-<button onclick="cameraReset()">RESET CAMERA</button>
-</div>
-
-<small id="status">Select an object or operation.</small>
-</div>
-
-<script type="module">
-import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9aabb5);
-
-const camera=new THREE.PerspectiveCamera(
-55,innerWidth/innerHeight,.1,2000
-);
-camera.position.set(100,100,130);
-
-const renderer=new THREE.WebGLRenderer({
-antialias:true,powerPreference:"high-performance"
-});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-document.getElementById('game').appendChild(renderer.domElement);
-
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;
-controls.maxPolarAngle=Math.PI/2.05;
-controls.target.set(0,0,0);
-
-scene.add(new THREE.HemisphereLight(0xffffff,0x46515b,2));
-
-const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(80,120,50);
-scene.add(sun);
-
-const ground=new THREE.Mesh(
-new THREE.PlaneGeometry(400,400),
-new THREE.MeshStandardMaterial({color:0x637b58})
-);
-ground.rotation.x=-Math.PI/2;
-ground.position.y=-.1;
-scene.add(ground);
-
-const grid=new THREE.GridHelper(400,80,0x9caa8b,0x87977c);
-grid.position.y=.02;
-scene.add(grid);
-
-let money=500000;
-let objects=[];
-let passengers=[];
-let selected=null;
-let buildType=null;
-let buildPrice=0;
-let vehiclesRunning=false;
-let passengersRunning=false;
-let operation=null;
-let insideTerminal=false;
-
-const moneyLabel=document.getElementById('money');
-const message=document.getElementById('message');
-const status=document.getElementById('status');
-
-function notify(t){message.textContent=t}
-function updateMoney(){
- moneyLabel.textContent='$'+money.toLocaleString();
-}
-
-function mat(c){
- return new THREE.MeshStandardMaterial({color:c,roughness:.8});
-}
-
-function box(p,w,h,d,c,x,y,z){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));
- m.position.set(x,y,z);
- p.add(m);
- return m;
-}
-
-function cyl(p,r,h,c,x,y,z){
- const m=new THREE.Mesh(
- new THREE.CylinderGeometry(r,r,h,16),mat(c)
- );
- m.position.set(x,y,z);
- p.add(m);
- return m;
-}
-
-/* TERMINAL INTERIOR */
-
-function createInterior(g){
-
- // Floor
- box(g,32,.3,20,0xc9c8c0,0,.2,0);
-
- // Outer walls
- box(g,32,5,.5,0xe4e2d9,0,2.5,-10);
- box(g,.5,5,20,0xe4e2d9,-16,2.5,0);
- box(g,.5,5,20,0xe4e2d9,16,2.5,0);
-
- // Glass facade
- box(g,31,3,.25,0x6592a6,0,2.5,10);
-
- // Roof frame
- box(g,32,.4,1,0x777f83,0,5,-9);
- box(g,32,.4,1,0x777f83,0,5,9);
- box(g,.4,.4,18,0x777f83,-15,5,0);
- box(g,.4,.4,18,0x777f83,15,5,0);
-
- // Interior lighting
- for(let x=-12;x<=12;x+=8){
-  box(g,2,.15,1,0xf4e6b7,x,4.7,0);
- }
-
- // Check-in counters
- for(let i=0;i<5;i++){
-  const x=-11+i*5;
-  box(g,3,1.2,1.5,0x344b5b,x,1,6);
-  box(g,2.5,.3,.5,0xc7a75c,x,1.8,6);
-  box(g,2,.8,.15,0x263d4d,x,2.3,5.2);
- }
-
- // Security lanes
- for(let i=0;i<3;i++){
-  const x=-9+i*6;
-  box(g,2,1,4,0x697b83,x,0.7,-1);
-  box(g,2,.2,1,0x333f48,x,1.3,-1);
-  box(g,.4,2,.4,0x8e9ba0,x-1,1,0);
-  box(g,.4,2,.4,0x8e9ba0,x+1,1,0);
- }
-
- // Passport control
- for(let i=0;i<4;i++){
-  const x=-10+i*6;
-  box(g,3,1.3,1.5,0x344c5b,x,1,-6);
-  box(g,2,.5,.2,0x9ec4d1,x,1.9,-6);
- }
-
- // Waiting seats
- for(let row=0;row<2;row++){
-  for(let i=0;i<5;i++){
-   const x=-12+i*5;
-   const z=row===0?2:-3;
-   box(g,3,.3,1,0x354c5e,x,.8,z);
-   box(g,3,1,.3,0x354c5e,x,1.4,z-.5);
-  }
- }
-
- // Shops
- box(g,6,3,3,0x80623f,11,1.5,-6);
- box(g,5,1,3,0xd9b66e,11,3,-6);
- box(g,4,2,.2,0x8db6c4,11,1.5,-4.4);
-
- // Restaurant
- box(g,6,3,3,0x665044,-11,1.5,-6);
- box(g,5,1,3,0xd9b66e,-11,3,-6);
-
- // Information desk
- box(g,3,1.2,2,0x1f596d,0,1,8);
- box(g,2,.3,.3,0xd9b66e,0,1.8,7);
-
- // Arrival/departure signs
- box(g,5,1,.2,0x263f51,-10,4,0);
- box(g,5,1,.2,0x263f51,10,4,0);
-
-}
-
-/* BUILDINGS */
-
-function createBuilding(type){
- const g=new THREE.Group();
-
- if(type==='terminal'){
-  createInterior(g);
-  g.userData.hasInterior=true;
- }
-
- if(type==='tower'){
-  box(g,5,22,5,0xe4e1d7,0,11,0);
-  box(g,10,3,10,0x344b5b,0,23,0);
-  box(g,11,2,11,0x91aebc,0,25.5,0);
-  box(g,8,2,8,0x263c49,0,28,0);
- }
-
- if(type==='runway'){
-  box(g,15,.15,100,0x303337,0,.1,0);
-  for(let z=-45;z<=45;z+=10){
-   box(g,.5,.08,4,0xffffff,0,.2,z);
-  }
- }
-
- if(type==='taxiway'){
-  box(g,9,.15,35,0x4a4d4d,0,.12,0);
-  box(g,.2,.08,30,0xf5d46b,0,.22,0);
- }
-
- if(type==='parking'){
-  box(g,20,.2,20,0x55585a,0,.1,0);
-  for(let x=-7;x<=7;x+=4){
-   box(g,.15,.08,15,0xffffff,x,.22,0);
-  }
- }
-
- if(type==='gate'){
-  box(g,9,1,9,0x737f83,0,.5,0);
-  box(g,8,1,1,0xe1bd69,0,1.2,0);
- }
-
- if(type==='stand'){
-  box(g,15,.15,20,0x55585a,0,.1,0);
-  box(g,.3,.1,18,0xffffff,0,.2,0);
- }
-
- if(type==='jetbridge'){
-  box(g,3,3,12,0xb8c2c5,0,3,0);
-  box(g,4,1,3,0x7d929b,0,4.5,5);
- }
-
- return g;
-}
-
-/* INTERIOR ITEMS */
-
-function createInteriorItem(type){
- const g=new THREE.Group();
-
- if(type==='checkin'){
-  box(g,4,1.2,2,0x344b5b,0,.6,0);
-  box(g,3,.3,1.5,0xc9a75c,0,1.4,0);
-  box(g,2,1,.15,0x243e50,0,2,-.7);
- }
-
- if(type==='security'){
-  box(g,3,1,4,0x66767e,0,.5,0);
-  box(g,1,2,.4,0x9ba8ad,-1,1,0);
-  box(g,1,2,.4,0x9ba8ad,1,1,0);
- }
-
- if(type==='passport'){
-  box(g,3,1.3,1.5,0x344b5b,0,.65,0);
-  box(g,2,.4,.2,0x8bb4c3,0,1.5,-.6);
- }
-
- if(type==='seats'){
-  for(let i=0;i<3;i++){
-   const x=(i-1)*2.5;
-   box(g,2,.3,1,0x344b5b,x,.7,0);
-   box(g,2,1,.3,0x344b5b,x,1.3,-.5);
-  }
- }
-
- if(type==='shop'){
-  box(g,6,3,3,0x80623f,0,1.5,0);
-  box(g,5,.5,3,0xd9b66e,0,3.2,0);
-  box(g,4,2,.2,0x8db6c4,0,1.5,1.6);
- }
-
- if(type==='restaurant'){
-  box(g,6,2.5,3,0x665044,0,1.25,0);
-  box(g,5,.5,3,0xd9b66e,0,2.8,0);
-  for(let x of [-2,2]){
-   cyl(g,.15,1,0x8d7457,x,.5,3);
-  }
- }
-
- if(type==='arrival'||type==='departure'){
-  box(g,6,2,1,0x263f51,0,1,0);
-  box(g,5,.3,.2,0xd9b66e,0,2.2,0);
- }
-
- if(type==='information'){
-  box(g,3,1.2,2,0x1f596d,0,.6,0);
-  box(g,2,.3,.3,0xd9b66e,0,1.4,-.7);
- }
-
- g.userData.buildingType=type;
- return g;
-}
-
-/* AIRCRAFT */
-
-function createAircraft(type){
- const g=new THREE.Group();
-
- const length=type==='A380'?24:type==='A350'?19:21;
- const width=type==='A380'?8:type==='A350'?6:6.5;
-
- const fuselage=cyl(g,.9,length,0xf1f1ed,0,2,0);
- fuselage.rotation.x=Math.PI/2;
-
- box(g,width,.35,4,0xcbd2d5,0,2,0);
- box(g,2,.35,4,0xf2f2ef,0,3,-length/2+2);
-
- for(let x of [-2,2]){
-  const engine=cyl(g,.7,3,0x535d63,x,1.3,-1);
-  engine.rotation.x=Math.PI/2;
- }
-
- for(let x=-2;x<=2;x+=1){
-  box(g,.15,.2,.3,0x294c60,x,2.8,4);
- }
-
- for(let x of [-2,2]){
-  cyl(g,.25,.5,0x242424,x,.3,0);
- }
-
- g.userData.isAircraft=true;
- g.userData.aircraftType=type;
- g.userData.flightState='parked';
- return g;
-}
-
-/* VEHICLES */
-
-function createVehicle(type){
- const g=new THREE.Group();
-
- if(type==='bus'){
-  box(g,3,2.5,7,0xe7e5df,0,1.5,0);
-  box(g,3.1,1,5,0x3a667c,0,2.5,0);
- }
- if(type==='tug'){
-  box(g,3,1.5,4,0xe3b943,0,1,0);
-  box(g,2,1,2,0x303a40,0,2,0);
- }
- if(type==='baggage'){
-  box(g,2,1.2,3,0x777e83,0,.7,0);
-  box(g,2,1,2,0xc2a45b,0,1.7,-1);
- }
- if(type==='firetruck'){
-  box(g,3,2,6,0xc83232,0,1.2,0);
-  box(g,2.5,1,2,0xe3e3e3,0,2.7,0);
- }
-
- g.userData.isVehicle=true;
- g.userData.vehicleType=type;
- g.userData.pathTime=Math.random()*10;
- return g;
-}
-
-function createObject(type){
- const interior=[
- 'checkin','security','passport','seats',
- 'shop','restaurant','arrival','departure','information'
- ];
-
- if(['A380','A350','B777'].includes(type))return createAircraft(type);
- if(['bus','tug','baggage','firetruck'].includes(type))return createVehicle(type);
- if(interior.includes(type))return createInteriorItem(type);
- return createBuilding(type);
-}
-
-/* BUILD SYSTEM */
-
-function choose(type,price){
- buildType=type;
- buildPrice=price;
- selected=null;
- notify('Selected '+type+' — tap ground to place');
- status.textContent='Selected: '+type;
-}
-
-function cancelBuild(){
- buildType=null;
- buildPrice=0;
- selected=null;
- notify('Build cancelled');
-}
-
-function placeObject(point){
- if(!buildType)return;
-
- if(money<buildPrice){
-  notify('Not enough money');
-  return;
- }
-
- const obj=createObject(buildType);
- obj.position.set(point.x,0,point.z);
- scene.add(obj);
- objects.push(obj);
-
- money-=buildPrice;
- updateMoney();
- selected=obj;
-
- notify(buildType+' placed');
- buildType=null;
- buildPrice=0;
- saveGame();
-}
-
-function selectObject(obj){
- selected=obj;
- status.textContent=obj.userData.isAircraft?
- 'Aircraft: '+obj.userData.aircraftType:
- 'Object selected';
-}
-
-function rotateSelected(){
- if(!selected)return;
- selected.rotation.y+=Math.PI/2;
- saveGame();
-}
-
-function deleteSelected(){
- if(!selected)return;
- scene.remove(selected);
- objects=objects.filter(o=>o!==selected);
- selected=null;
- saveGame();
- notify('Object deleted');
-}
-
-/* TERMINAL CAMERA */
-
-function enterTerminal(){
- const terminal=objects.find(o=>o.userData.hasInterior);
-
- if(!terminal){
-  notify('Build a terminal first');
-  return;
- }
-
- insideTerminal=true;
-
- const pos=terminal.position;
- camera.position.set(pos.x+5,pos.y+2.5,pos.z+3);
- controls.target.set(pos.x,pos.y+1,pos.z);
- controls.maxPolarAngle=Math.PI*.95;
- controls.update();
-
- notify('Welcome inside the terminal');
-}
-
-function exitTerminal(){
- insideTerminal=false;
- camera.position.set(100,100,130);
- controls.target.set(0,0,0);
- controls.maxPolarAngle=Math.PI/2.05;
- controls.update();
- notify('Outside terminal view');
-}
-
-/* OPERATIONS */
-
-function startTakeoff(){
- if(!selected||!selected.userData.isAircraft){
-  notify('Select an aircraft first');
-  return;
- }
- if(operation){
-  notify('Another aircraft operation is active');
-  return;
- }
- operation={aircraft:selected,type:'takeoff',phase:0};
- selected.userData.flightState='taking-off';
- notify('ATC: Takeoff approved');
-}
-
-function startLanding(){
- if(!selected||!selected.userData.isAircraft){
-  notify('Select an aircraft first');
-  return;
- }
- if(operation){
-  notify('Another aircraft operation is active');
-  return;
- }
- operation={aircraft:selected,type:'landing',phase:0};
- selected.userData.flightState='landing';
- notify('ATC: Landing approved');
-}
-
-function parkAircraft(){
- if(!selected||!selected.userData.isAircraft){
-  notify('Select an aircraft first');
-  return;
- }
- if(operation){
-  notify('Another operation is active');
-  return;
- }
- operation={aircraft:selected,type:'parking',phase:0};
- selected.userData.flightState='parking';
- notify('Aircraft parking');
-}
-
-function towerMessage(){
- notify('ATC: Airport operations active');
-}
-
-/* PASSENGERS */
-
-function spawnPassengers(){
- for(let i=0;i<8;i++){
-  const p=new THREE.Mesh(
-   new THREE.CylinderGeometry(.25,.25,1.4,8),
-   mat(0x243d59)
-  );
-
-  p.position.set(
-   Math.random()*15-7,
-   .7,
-   Math.random()*10-5
-  );
-
-  scene.add(p);
-  passengers.push({mesh:p,t:Math.random()*10});
- }
-
- notify('8 passengers added');
-}
-
-function startPassengers(){
- passengersRunning=true;
- notify('Passenger movement started');
-}
-
-function stopPassengers(){
- passengersRunning=false;
- notify('Passenger movement stopped');
-}
-
-function startVehicles(){
- vehiclesRunning=true;
- notify('Ground vehicles started');
-}
-
-function stopVehicles(){
- vehiclesRunning=false;
- notify('Ground vehicles stopped');
-}
-
-function cameraReset(){
- exitTerminal();
-}
-
-/* SAVE AND LOAD */
-
-function saveGame(){
- const data={
-  money,
-  objects:objects.map(o=>({
-   type:o.userData.aircraftType||
-   o.userData.vehicleType||
-   o.userData.buildingType,
-   x:o.position.x,
-   z:o.position.z,
-   rotation:o.rotation.y,
-   flightState:o.userData.flightState||'parked'
-  }))
- };
-
- localStorage.setItem('worldAirportSave',JSON.stringify(data));
-}
-
-function loadGame(){
- const raw=localStorage.getItem('worldAirportSave');
-
- if(!raw){
-  notify('No saved airport found');
-  return;
- }
-
- try{
-  const data=JSON.parse(raw);
-
-  objects.forEach(o=>scene.remove(o));
-  objects=[];
-  passengers.forEach(p=>scene.remove(p.mesh));
-  passengers=[];
-
-  selected=null;
-  operation=null;
-
-  money=data.money??500000;
-  updateMoney();
-
-  data.objects.forEach(item=>{
-   if(!item.type)return;
-
-   const obj=createObject(item.type);
-   obj.position.set(item.x,0,item.z);
-   obj.rotation.y=item.rotation||0;
-   obj.userData.flightState=item.flightState||'parked';
-
-   scene.add(obj);
-   objects.push(obj);
-  });
-
-  notify('Airport loaded');
- }catch(e){
-  notify('Save file error');
- }
-}
-
-function resetGame(){
- if(!confirm('Delete your airport and start again?'))return;
-
- objects.forEach(o=>scene.remove(o));
- objects=[];
- passengers.forEach(p=>scene.remove(p.mesh));
- passengers=[];
-
- selected=null;
- operation=null;
- money=500000;
-
- updateMoney();
- localStorage.removeItem('worldAirportSave');
- notify('New airport started');
-}
-
-/* TOUCH AND OBJECT SELECTION */
-
-const raycaster=new THREE.Raycaster();
-const pointer=new THREE.Vector2();
-let down=null;
-
-renderer.domElement.addEventListener('pointerdown',e=>{
- down={x:e.clientX,y:e.clientY};
-});
-
-renderer.domElement.addEventListener('pointerup',e=>{
- if(!down)return;
-
- const dist=Math.hypot(
-  e.clientX-down.x,
-  e.clientY-down.y
- );
-
- down=null;
- if(dist>8)return;
-
- const rect=renderer.domElement.getBoundingClientRect();
-
- pointer.x=((e.clientX-rect.left)/rect.width)*2-1;
- pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
-
- raycaster.setFromCamera(pointer,camera);
-
- const hits=raycaster.intersectObjects(objects,true);
-
- if(hits.length){
-  let obj=hits[0].object;
-
-  while(obj.parent&&!objects.includes(obj)){
-   obj=obj.parent;
-  }
-
-  if(objects.includes(obj)&&!buildType){
-   selectObject(obj);
-   return;
-  }
- }
-
- const groundHits=raycaster.intersectObject(ground);
-
- if(groundHits.length){
-  const point=groundHits[0].point;
-
-  if(buildType){
-   placeObject(point);
-  }else if(selected){
-   selected.position.x=point.x;
-   selected.position.z=point.z;
-   saveGame();
-   notify('Object moved');
-  }
- }
-});
-
-/* ANIMATION */
-
-let previousTime=0;
-
-function animate(time){
- requestAnimationFrame(animate);
-
- const dt=Math.min((time-previousTime)/1000,.05);
- previousTime=time;
-
- if(vehiclesRunning){
-  objects.forEach(o=>{
-   if(!o.userData.isVehicle)return;
-
-   o.userData.pathTime+=dt*.35;
-   const t=o.userData.pathTime;
-
-   o.position.x=Math.sin(t)*35;
-   o.position.z=Math.cos(t)*35;
-   o.rotation.y=Math.atan2(Math.cos(t),-Math.sin(t));
-  });
- }
-
- if(passengersRunning){
-  passengers.forEach(p=>{
-   p.t+=dt*.5;
-   p.mesh.position.x+=Math.sin(p.t)*dt*1.5;
-   p.mesh.position.z+=Math.cos(p.t)*dt*1.5;
-  });
- }
-
- if(operation){
-  const a=operation.aircraft;
-  operation.phase+=dt;
-
-  if(operation.type==='takeoff'){
-   a.position.z-=dt*16;
-
-   if(operation.phase>2)a.position.y+=dt*4;
-   if(operation.phase>5){
-    a.position.y+=dt*5;
-    a.position.z-=dt*12;
-   }
-
-   if(operation.phase>10){
-    operation=null;
-    notify('Aircraft departed');
-    saveGame();
-   }
-  }
-
-  if(operation.type==='landing'){
-   a.position.y=Math.max(0,a.position.y-dt*2);
-   a.position.z+=dt*12;
-
-   if(operation.phase>6){
-    a.position.y=0;
-    operation=null;
-    a.userData.flightState='landed';
-    notify('Aircraft landed');
-    saveGame();
-   }
-  }
-
-  if(operation.type==='parking'){
-   a.position.x+=(0-a.position.x)*dt*.5;
-   a.position.z+=(20-a.position.z)*dt*.5;
-
-   if(operation.phase>5){
-    operation=null;
-    a.userData.flightState='parked';
-    notify('Aircraft parked');
-    saveGame();
-   }
-  }
- }
-
- controls.update();
- renderer.render(scene,camera);
-}
-
-requestAnimationFrame(animate);
-
-setInterval(saveGame,10000);
-
-window.addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
-
-updateMoney();
-loadGame();
-
-</script>
-</body>
-</html>
+import pygame
+import math
+import sys
+
+pygame.init()
+
+W, H = 1200, 600
+screen = pygame.display.set_mode((W, H), pygame.RESIZABLE)
+pygame.display.set_caption("Mercedes-AMG G63 2025")
+
+clock = pygame.time.Clock()
+
+BLACK = (5, 7, 10)
+WHITE = (240, 240, 240)
+GOLD = (190, 160, 100)
+RED = (220, 35, 35)
+GREY = (100, 105, 110)
+GREEN = (30, 210, 120)
+
+font = pygame.font.SysFont("Arial", 22, bold=True)
+small = pygame.font.SysFont("Arial", 16, bold=True)
+big = pygame.font.SysFont("Arial", 48, bold=True)
+
+running = True
+engine = False
+speed = 0
+rpm = 0
+gear = "P"
+fuel = 85
+temperature = 90
+mode = "SPORT"
+night = False
+
+def text(value, x, y, size=22, color=WHITE):
+    f = pygame.font.SysFont("Arial", size, bold=True)
+    image = f.render(str(value), True, color)
+    screen.blit(image, image.get_rect(center=(x, y)))
+
+def button(rect, label):
+    pygame.draw.rect(screen, (25, 27, 32), rect, border_radius=9)
+    pygame.draw.rect(screen, GOLD, rect, 2, border_radius=9)
+    text(label, rect.centerx, rect.centery, 18)
+
+def gauge(cx, cy, radius, value, maximum, label, unit):
+    pygame.draw.arc(
+        screen, GREY,
+        (cx-radius, cy-radius, radius*2, radius*2),
+        math.radians(135), math.radians(405), 10
+    )
+
+    angle = 135 + (value / maximum) * 270
+
+    pygame.draw.arc(
+        screen, GOLD,
+        (cx-radius, cy-radius, radius*2, radius*2),
+        math.radians(135), math.radians(angle), 10
+    )
+
+    for i in range(21):
+        a = math.radians(135 + i * 13.5)
+        x1 = cx + math.cos(a) * (radius-15)
+        y1 = cy + math.sin(a) * (radius-15)
+        x2 = cx + math.cos(a) * (radius-3)
+        y2 = cy + math.sin(a) * (radius-3)
+        pygame.draw.line(screen, WHITE, (x1,y1), (x2,y2), 2)
+
+    text(int(value), cx, cy, 45)
+    text(unit, cx, cy+43, 15, GREY)
+    text(label, cx, cy+radius+35, 20, GOLD)
+
+def draw():
+    global W, H
+
+    W, H = screen.get_size()
+    screen.fill(BLACK)
+
+    pygame.draw.rect(screen, (15,17,21), (10,10,W-20,H-20), border_radius=25)
+    pygame.draw.rect(screen, GOLD, (10,10,W-20,H-20), 2, border_radius=25)
+
+    text("AMG", W//2, 55, 32, WHITE)
+    text("G 63", W//2, 90, 20, GOLD)
+
+    gauge(W//2-280, H//2-20, 145, speed, 260, "SPEED", "km/h")
+    gauge(W//2+280, H//2-20, 145, rpm, 8000, "RPM", "1/min")
+
+    text(gear, W//2, H//2-10, 75, GOLD)
+    text(mode, W//2, H//2+55, 18, WHITE)
+
+    text("ENGINE ON" if engine else "ENGINE OFF",
+         W//2, H//2+100, 18, GREEN if engine else RED)
+
+    text(f"FUEL  {fuel}%", W//2-100, H//2+150, 17)
+    text(f"TEMP  {temperature}°C", W//2+100, H//2+150, 17)
+
+    text("12:45", W-100, 45, 20)
+    text("33°C", W-100, 75, 16, GOLD)
+
+    # Controls
+    y = H-85
+    buttons = [
+        (20, y, 120, 55, "START"),
+        (155, y, 85, 55, "P"),
+        (250, y, 85, 55, "R"),
+        (345, y, 85, 55, "N"),
+        (440, y, 85, 55, "D"),
+        (545, y, 130, 55, "SPORT"),
+        (685, y, 130, 55, "CLASSIC"),
+        (825, y, 130, 55, "NIGHT"),
+    ]
+
+    for x, yy, ww, hh, label in buttons:
+        button((x,yy,ww,hh), label)
+
+    button((W-270,y,110,55), "GAS +")
+    button((W-150,y,110,55), "BRAKE")
+
+def update():
+    global speed, rpm
+
+    if engine:
+        if gear == "D":
+            speed = min(speed, 260)
+            rpm = min(8000, 850 + speed*22)
+        elif gear == "R":
+            speed = min(speed, 30)
+            rpm = min(5000, 900 + speed*45)
+        else:
+            speed = max(0, speed-0.2)
+            rpm = 850
+    else:
+        speed = max(0, speed-1)
+        rpm = 0
+
+def handle_click(pos):
+    global engine, gear, mode, night, speed, rpm
+
+    x, y = pos
+    H = screen.get_height()
+
+    if y < H-85:
+        return
+
+    if x < 140:
+        engine = not engine
+        if not engine:
+            speed = 0
+            rpm = 0
+
+    elif x < 240:
+        gear = "P"
+        speed = 0
+
+    elif x < 335:
+        gear = "R"
+
+    elif x < 430:
+        gear = "N"
+
+    elif x < 530:
+        gear = "D"
+
+    elif x < 680:
+        mode = "SPORT"
+
+    elif x < 820:
+        mode = "CLASSIC"
+
+    elif x < 960:
+        night = not night
+
+    elif x < screen.get_width()-150:
+        speed = min(260, speed+10)
+
+    else:
+        speed = max(0, speed-10)
+
+while running:
+    for event in pygame.event.get():
+
+        if event.type == pygame.QUIT:
+            running = False
+
+        if event.type == pygame.VIDEORESIZE:
+            screen = pygame.display.set_mode(
+                event.size, pygame.RESIZABLE
+            )
+
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            handle_click(event.pos)
+
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                running = False
+
+    update()
+    draw()
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
+sys.exit()
